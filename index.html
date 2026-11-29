@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Greylune — Solo « L'Ombre du Prétendant »</title>
+<style>
+  :root {
+    --bg:#131422; --panel:#1d1f31; --panel2:#262a42; --line:#3b3f60;
+    --txt:#e9e7f2; --dim:#9c99b4; --ombre:#8f7ae8; --you:#f0d98c; --ok:#7fd6c2; --danger:#ef7d8e;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:radial-gradient(1100px 600px at 50% -10%, #22243e, var(--bg));
+         color:var(--txt); font-family:"Segoe UI", system-ui, sans-serif; }
+  header { text-align:center; padding:22px 12px 6px; }
+  header h1 { margin:0; font-size:1.45rem; }
+  header h1 span { color:var(--ombre); }
+  header p { margin:6px 0 0; color:var(--dim); font-size:.88rem; }
+  main { max-width:1060px; margin:0 auto; padding:10px 14px 50px; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:13px; }
+  .panel h2 { margin:0 0 10px; font-size:1rem; color:var(--ok); }
+  .hidden { display:none !important; }
+  button { background:var(--panel2); color:var(--txt); border:1px solid var(--line); border-radius:8px;
+           padding:8px 13px; cursor:pointer; font-size:.88rem; transition:.15s; }
+  button:hover { border-color:var(--ombre); color:var(--ombre); }
+  button.primary { background:var(--ombre); color:#171326; font-weight:700; border:none; }
+  button.primary:hover { filter:brightness(1.12); color:#171326; }
+  button.ghost { font-size:.78rem; padding:5px 9px; }
+  select, input[type=number] { background:var(--panel2); color:var(--txt); border:1px solid var(--line);
+           border-radius:6px; padding:5px 8px; font-size:.85rem; }
+  .diffs { display:grid; grid-template-columns:repeat(auto-fit,minmax(215px,1fr)); gap:10px; margin:12px 0; }
+  .diff { background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:11px; cursor:pointer; display:block; }
+  .diff:hover { border-color:var(--ombre); }
+  .diff b { color:var(--ombre); }
+  .diff small { color:var(--dim); display:block; margin-top:4px; line-height:1.4; }
+  .diff input { accent-color:var(--ombre); margin-right:7px; }
+  #hud { display:flex; flex-wrap:wrap; gap:9px; }
+  .stat { background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:7px 13px; flex:1 1 130px; }
+  .stat span { display:block; color:var(--dim); font-size:.68rem; text-transform:uppercase; letter-spacing:.5px; }
+  .stat b { font-size:1rem; }
+  .villagegrid { display:grid; grid-template-columns:repeat(3,1fr); gap:36px 24px; }
+  .vcard { background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:7px; text-align:center; position:relative; min-height:112px; }
+  .vcard .letter { position:absolute; top:4px; left:8px; color:var(--dim); font-weight:700; }
+  .vcard .icon { font-size:1.5rem; margin:3px 0 5px; }
+  .vcard.taken { opacity:.35; }
+  .vcard .adj { font-size:.72rem; color:var(--dim); }
+  .vcard.taken .takenTag { position:absolute; inset:0; display:grid; place-items:center; font-weight:700; color:var(--ombre); }
+  .espaces { margin-top:10px; display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:6px; }
+  .esp { background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:5px 8px; font-size:.78rem; }
+  .esp b { color:var(--ombre); }
+  .esp .m { letter-spacing:1px; min-height:1.05em; display:block; margin:2px 0; }
+  .esp .btns { display:flex; gap:3px; flex-wrap:wrap; }
+  .esp .btns button { padding:2px 6px; font-size:.68rem; }
+  #prompt { background:#2a2140; border:1px solid var(--ombre); border-radius:10px; padding:10px 12px; margin-top:10px; }
+  #prompt .choices { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  #log { max-height:250px; overflow-y:auto; font-size:.85rem; line-height:1.5; }
+  .logline { padding:4px 0; border-bottom:1px dashed var(--line); }
+  .logline .tag { color:var(--ok); margin-right:8px; font-size:.7rem; }
+  .logline.ombre { color:#c9bcf5; }
+  .scores { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .scorebox { background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:11px; text-align:center; }
+  .scorebox h3 { margin:0 0 5px; font-size:.8rem; color:var(--dim); text-transform:uppercase; }
+  .scorebox .big { font-size:1.9rem; font-weight:800; }
+  .fine { color:var(--dim); font-size:.78rem; }
+  table.rules { width:100%; border-collapse:collapse; font-size:.83rem; }
+  table.rules td, table.rules th { border:1px solid var(--line); padding:5px 8px; text-align:left; vertical-align:top; }
+  table.rules th { color:var(--ok); }
+  footer { text-align:center; color:var(--dim); font-size:.72rem; padding:18px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🌙 Greylune — Mode Solo <span>« L'Ombre du Prétendant »</span></h1>
+  <p>L'application pilote l'Ombre : tirez ses cartes d'un clic, posez les pions qu'elle indique, la tension du multijoueur reste intacte.</p>
+</header>
+<main>
+
+<section id="setup" class="panel">
+  <h2>Choisissez votre niveau</h2>
+  <div class="diffs" id="diffs"></div>
+  <div style="text-align:center;">
+    <button class="primary" id="start">Commencer la partie</button>
+  </div>
+  <p class="fine" style="margin-top:12px;">
+    Mise en place (rappel) : partie comme à 2 joueurs (deck Village sans 2×(I) et 2×(II), rangée de 5 Rencontres,
+    deck Rencontre 5/10/10, 1 Sceau « −1 », vous : 8 pièces, 3 Villageois). Vous êtes toujours 1er joueur.
+  </p>
+</section>
+
+<section id="game" class="hidden">
+  <div class="panel"><div id="hud"></div></div>
+
+  <div class="panel">
+    <h2>Tour de l'Ombre</h2>
+    <div style="display:flex; gap:9px; flex-wrap:wrap; align-items:center;">
+      <button class="primary" id="draw-printemps">🌑 Tirer — après mon action Printemps</button>
+      <button class="primary" id="draw-ete">🌑 Tirer — après mon action Été</button>
+      <button id="hiver">❄️ Hiver : ranger &amp; remélanger</button>
+      <span class="spacer" style="flex:1"></span>
+      <button class="ghost" id="reset">↩️ Nouvelle partie</button>
+    </div>
+    <p class="fine" style="margin:9px 0 0;">
+      Tirage uniquement après : poser un Villageois ou participer à l'Événement (Printemps), activer une carte ou
+      participer à l'Événement (Été). <b>Pas de tirage</b> après : gagner des pièces, utiliser un Objet, action
+      spéciale, changer de saison, passer. Paquet vide → l'Ombre ne fait plus rien jusqu'au prochain Hiver.
+    </p>
+    <div id="prompt" class="hidden"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Le Village — grille 3×3 (cartes A–I, espaces 1–12)</h2>
+    <p class="fine" style="margin-top:0;">Réglez le type et le coût de base de chaque carte selon la grille réelle. Le badge
+      « Ombre adj. » compte ses villageois : c'est le bonus de pièces que vous gagnez en activant cette carte (règle d'or).</p>
+    <div class="villagegrid" id="village"></div>
+    <div class="espaces" id="espaces"></div>
+    <p class="fine">🌑 = Villageois Ombre · 🟡 = vos Villageois (indiquez-les : ils influencent l'Ombre et les coûts).</p>
+  </div>
+
+  <div class="panel">
+    <h2>Rencontres (rangée de 5, premier arrivé premier servi)</h2>
+    <div id="rencontres"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Score</h2>
+    <div class="scores">
+      <div class="scorebox">
+        <h3>🌑 L'Ombre</h3>
+        <div class="big" style="color:var(--ombre);" id="ombre-pv">0</div>
+        <div class="fine">Compagnons revendiqués : <span id="ombre-compagnons">0</span> (×5 en fin de partie)</div>
+        <div class="fine">Contes (Rencontres résolues) : <span id="ombre-contes">0</span> (déjà comptés)</div>
+        <div class="fine" style="margin-top:6px;">Fin de partie — Objet (PV imprimés) :
+          <input type="number" id="objets-pv" value="0" style="width:60px;" />
+          Quêtes (tuiles) : <input type="number" id="quetes-pv" value="0" style="width:60px;" /></div>
+      </div>
+      <div class="scorebox">
+        <h3>🟡 Vous</h3>
+        <div class="big" style="color:var(--you);" id="you-pv">0</div>
+        <div style="margin-top:6px;">
+          <input type="number" id="you-step" value="3" style="width:60px;" />
+          <button onclick="addYou(1)">+ Ajouter</button>
+        </div>
+      </div>
+    </div>
+    <div id="verdict" style="margin-top:11px; font-weight:700; text-align:center;"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Journal</h2>
+    <div id="log"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Rappel — fin de partie &amp; niveaux</h2>
+    <table class="rules">
+      <tr><th>Source Ombre</th><th>PV</th></tr>
+      <tr><td>Compagnon revendiqué</td><td>5 PV chacun (fin de partie)</td></tr>
+      <tr><td>Objet revendiqué</td><td>PV de fin de partie imprimés sur la carte</td></tr>
+      <tr><td>Quête (1re case prise)</td><td>Valeur imprimée de la tuile</td></tr>
+      <tr><td>Rencontres résolues</td><td>+2 PV immédiats (déjà comptés)</td></tr>
+    </table>
+    <p class="fine">Égalité : victoire de l'Ombre. Références — 🌱 Novice 40 PV · 🌙 Adepte 55 PV · 🌑 Légende 70 PV.
+      Auto-calibrage : victoire de plus de 10 PV → montez d'un niveau ; défaite de plus de 10 PV → descendez.</p>
+  </div>
+</section>
+</main>
+<footer>Création de fan — Greylune © William Attia / Sorry We Are French. Mode solo non officiel ; ne remplace pas le matériel du jeu.</footer>
+
+<script>
+"use strict";
+const CARDS = ["A","B","C","D","E","F","G","H","I"];
+const SPACES = [
+  { id:1,  cards:["A","B"] }, { id:2,  cards:["B","C"] },
+  { id:3,  cards:["D","E"] }, { id:4,  cards:["E","F"] },
+  { id:5,  cards:["G","H"] }, { id:6,  cards:["H","I"] },
+  { id:7,  cards:["A","D"] }, { id:8,  cards:["D","G"] },
+  { id:9,  cards:["B","E"] }, { id:10, cards:["E","H"] },
+  { id:11, cards:["C","F"] }, { id:12, cards:["F","I"] }
+];
+const ADJ = { A:[1,7], B:[1,2,9], C:[2,11], D:[3,7,8], E:[3,4,9,10],
+              F:[4,11,12], G:[5,8], H:[5,6,10], I:[6,12] };
+const TYPES = {
+  compagnon: { label:"Compagnon", icon:"🧝" },
+  objet:     { label:"Objet",     icon:"🎒" },
+  batiment:  { label:"Bâtiment",  icon:"🏠" },
+  neutre:    { label:"Neutre",    icon:"▫️" }
+};
+const POSITION_LISTS = {
+  "I":   [9, 3, 12], "II":  [2, 7, 10],
+  "III": [5, 11, 1], "IV":  [8, 4, 6]
+};
+const DECKS = {
+  novice:  { label:"🌱 Novice", ref:40,
+    cards:["posI","posII","posIII","rev","exp","evt","pause"] },
+  adepte:  { label:"🌙 Adepte", ref:55,
+    cards:["posI","posII","posIII","posIV","rev","rev","exp","evt"] },
+  legende: { label:"🌑 Légende", ref:70,
+    cards:["posI","posII","posIII","posIV","rev","rev","rev","exp","exp","evt"] }
+};
+const CARD_DEFS = {
+  posI:   { type:"position", tier:"I",   name:"Position I",   icon:"🌑" },
+  posII:  { type:"position", tier:"II",  name:"Position II",  icon:"🌑" },
+  posIII: { type:"position", tier:"III", name:"Position III", icon:"🌑" },
+  posIV:  { type:"position", tier:"IV",  name:"Position IV",  icon:"🌑" },
+  rev:    { type:"rev",      name:"Revendication", icon:"👊" },
+  exp:    { type:"exp",      name:"Expédition",    icon:"⚔️" },
+  evt:    { type:"evt",      name:"Événement",     icon:"🎪" },
+  pause:  { type:"pause",    name:"Pause",         icon:"⏸️" }
+};
+function spaceLabel(id) {
+  const s = SPACES.find(x => x.id === id);
+  return `espace ${id} (${s.cards[0]}–${s.cards[1]})`;
+}
+function ombreAdjacent(cardL) { return ADJ[cardL].filter(id => S.ombreSpaces.includes(id)).length; }
+function allAdjacent(cardL) {
+  return ADJ[cardL].reduce((a, id) => a + S.ombreSpaces.filter(s => s === id).length
+                                       + (S.humanAdj[id] || 0), 0);
+}
+function tooExpensive(cardL) { return ombreAdjacent(cardL) >= 2; }
+
+let S = null;
+function newGame(diffKey) {
+  const d = DECKS[diffKey];
+  S = {
+    diff: diffKey, year: 1, season: "Printemps",
+    deck: shuffle(d.cards.slice()),
+    reserve: 7, ombreSpaces: [], humanAdj: {},
+    grid: CARDS.map(l => ({ letter:l, type:"neutre", cost:3, taken:false })),
+    rencontres: Array.from({ length:5 }, (_, i) => ({ taken:false, quete:false, qv:0 })),
+    pv: 0, compagnons: 0, contes: 0,
+    log: [], pending: null
+  };
+  logMsg("Mise en place faite ? Deck Village sans 2×(I) et 2×(II), rangée de 5 Rencontres, 1 Sceau « −1 », 8 pièces, 3 Villageois.");
+  logMsg(`Niveau ${d.label} — score de référence de l'Ombre : ${d.ref} PV.`);
+  render();
+}
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function logMsg(t, ombre) { S.log.unshift({ tag:`An ${S.year} · ${S.season}`, text:t, ombre:!!ombre }); }
+
+function drawOmbre(trigger) {
+  if (S.pending) return;
+  if (!S.deck.length) { logMsg("Paquet Ombre vide : l'Ombre ne fait rien jusqu'au prochain Hiver.", true); render(); return; }
+  const key = S.deck.pop();
+  const def = CARD_DEFS[key];
+  logMsg(`Carte Ombre révélée : ${def.icon} ${def.name}.`, true);
+  if (def.type === "position") doPosition(def.tier);
+  else if (def.type === "rev") doRevendication();
+  else if (def.type === "exp") doExpedition("L'Ombre part en Expédition");
+  else if (def.type === "evt") doEvenement();
+  else logMsg("⏸️ Pause : aucun effet.", true);
+  render();
+}
+
+function doPosition(tier) {
+  const list = POSITION_LISTS[tier];
+  let target = list.find(id => !S.ombreSpaces.includes(id));
+  if (target !== undefined) {
+    placeOmbre(target);
+    return;
+  }
+  const candidates = [];
+  for (const c of S.grid) {
+    if (c.taken) continue;
+    const free = ADJ[c.letter].filter(id => !S.ombreSpaces.includes(id));
+    if (free.length) candidates.push({ letter:c.letter, count:allAdjacent(c.letter), free:free.sort((a,b)=>a-b) });
+  }
+  if (!candidates.length) { logMsg("Aucun espace libre : l'Ombre ne peut pas se placer.", true); return; }
+  candidates.sort((a, b) => a.count - b.count || a.letter.localeCompare(b.letter));
+  placeOmbre(candidates[0].free[0]);
+}
+function placeOmbre(id) {
+  S.ombreSpaces.push(id);
+  logMsg(`🌑 POSITION : placez 1 Villageois Ombre sur le ${spaceLabel(id)}.`, true);
+}
+
+function doRevendication() {
+  const candidates = S.grid
+    .filter(c => !c.taken && (c.type === "compagnon" || c.type === "objet"))
+    .filter(c => !tooExpensive(c.letter))
+    .map(c => ({ c, adj:allAdjacent(c.letter) }))
+    .sort((a, b) => a.adj - b.adj || a.c.cost - b.c.cost || a.c.letter.localeCompare(b.c.letter));
+  if (!candidates.length) { logMsg("👊 REVENDICATION : aucune carte abordable (règle « trop chère ») — l'action échoue.", true); return; }
+  const { c } = candidates[0];
+  const adjacentOmbre = ADJ[c.letter].find(id => S.ombreSpaces.includes(id));
+  if (adjacentOmbre !== undefined) {
+    S.ombreSpaces = S.ombreSpaces.filter(s => s !== adjacentOmbre);
+    logMsg(`👊 REVENDICATION : retournez 1 Villageois Ombre du ${spaceLabel(adjacentOmbre)} vers la réserve.`, true);
+  } else if (S.reserve > 0) {
+    S.reserve--;
+    logMsg("👊 REVENDICATION : payez 1 Villageois Ombre depuis la réserve.", true);
+  } else {
+    logMsg("👊 REVENDICATION : plus de Villageois Ombre — l'action échoue.", true);
+    return;
+  }
+  c.taken = true;
+  ADJ[c.letter].forEach(id => { delete S.humanAdj[id]; });
+  if (c.type === "compagnon") {
+    S.compagnons++;
+    S.reserve = Math.min(7, S.reserve + 1);
+    logMsg(`L'Ombre revendique le Compagnon en ${c.letter} → zone Ombre (+1 Villageois en réserve, max 7). Comptez 5 PV en fin de partie.`, true);
+  } else {
+    logMsg(`L'Ombre revendique l'Objet en ${c.letter} → zone Ombre. Notez ses PV de fin de partie imprimés.`, true);
+  }
+}
+
+function doExpedition(prefix) {
+  const slot = S.rencontres.find(r => !r.taken);
+  if (!slot) { logMsg(`${prefix} : plus de Rencontre disponible — l'action échoue.`, true); return; }
+  slot.taken = true;
+  S.contes++;
+  S.pv += 2;
+  const idx = S.rencontres.indexOf(slot) + 1;
+  logMsg(`⚔️ ${prefix} : la Rencontre n°${idx} de la rangée est résolue (+2 PV, carte dans « Contes »).`, true);
+  if (slot.quete) {
+    const v = slot.qv || 0;
+    S.pv += v;
+    logMsg(`Cette Rencontre occupait une case Quête Héroïque : l'Ombre prend la 1re case (+${v} PV). Vous prendrez la 2e.`, true);
+  }
+}
+
+function doEvenement() {
+  S.pending = { kind:"evt" };
+  showPrompt("🎪 L'Ombre participe à l'Événement de l'année. Quel est son effet ?",
+    [["Pièces", () => { S.pv += 2; logMsg("🎪 Événement (pièces) : +2 PV pour l'Ombre.", true); closePrompt(); render(); }],
+     ["Force / Magie", () => { askNumber("Combien de gains Force/Magie ?", n => { S.pv += n; logMsg(`🎪 Événement (Force/Magie) : +${n} PV.`, true); closePrompt(); render(); }); }],
+     ["Villageois", () => { askSpace("Sur quel espace libre placer le Villageois Ombre ?", id => { placeOmbre(id); closePrompt(); render(); }); }],
+     ["Déplacement d'Aventurier", () => { logMsg("🎪 Événement (déplacement) : Rencontre gratuite.", true); closePrompt(); doExpedition("L'Ombre en profite"); render(); }],
+     ["Autre effet", () => { S.pv += 1; logMsg("🎪 Événement (autre) : +1 PV.", true); closePrompt(); render(); }]]);
+}
+
+function doHiver() {
+  const back = S.ombreSpaces.length;
+  S.reserve = Math.min(7, S.reserve + back);
+  S.ombreSpaces = [];
+  S.humanAdj = {};
+  logMsg(`❄️ Hiver : défaussez les ${back} Villageois Ombre de la grille et remélangez les cartes Ombre.`, true);
+  if (S.year >= 5) { logMsg("=== Fin de la 5e année : comptez le score final ! ==="); render(); return; }
+  S.year++;
+  S.season = "Printemps";
+  logMsg(`— Année ${S.year} —`);
+  render();
+}
+
+function showPrompt(text, choices) {
+  S.pending = { kind:"choice", text };
+  const p = document.getElementById("prompt");
+  p.classList.remove("hidden");
+  p.innerHTML = `<b>${text}</b><div class="choices">${
+    choices.map(([label, fn], i) => `<button data-idx="${i}">${label}</button>`).join("")}</div>`;
+  p.querySelectorAll("button").forEach(btn => {
+    btn.addEventListener("click", () => choices[parseInt(btn.dataset.idx, 10)][1]());
+  });
+}
+function closePrompt() { S.pending = null; const p = document.getElementById("prompt"); p.classList.add("hidden"); p.innerHTML = ""; }
+function askNumber(text, cb) {
+  S.pending = { kind:"num", text };
+  const p = document.getElementById("prompt");
+  p.classList.remove("hidden");
+  p.innerHTML = `<b>${text}</b><div class="choices"><input type="number" id="asknum" value="1" min="0" max="9" style="width:70px;" /><button id="oknum">Valider</button></div>`;
+  document.getElementById("oknum").addEventListener("click", () => cb(Math.max(0, parseInt(document.getElementById("asknum").value || "0", 10))));
+}
+function askSpace(text, cb) {
+  S.pending = { kind:"space", text };
+  const free = SPACES.filter(s => !S.ombreSpaces.includes(s.id));
+  const p = document.getElementById("prompt");
+  p.classList.remove("hidden");
+  p.innerHTML = `<b>${text}</b><div class="choices">${
+    free.map(s => `<button data-id="${s.id}">${spaceLabel(s.id)}</button>`).join("")}</div>`;
+  p.querySelectorAll("button").forEach(btn => {
+    btn.addEventListener("click", () => cb(parseInt(btn.dataset.id, 10)));
+  });
+}
+
+function render() {
+  if (!S || typeof document === "undefined") return;
+  const d = DECKS[S.diff];
+  document.getElementById("hud").innerHTML = [
+    ["Année", `${S.year} / 5`],
+    ["Saison", S.season],
+    ["Niveau", `${d.label} (réf. ${d.ref} PV)`],
+    ["Paquet Ombre", `${S.deck.length} carte(s)`],
+    ["Villageois Ombre", `${S.reserve} réserve · ${S.ombreSpaces.length} en jeu`],
+    ["PV immédiats Ombre", S.pv]
+  ].map(([k, v]) => `<div class="stat"><span>${k}</span><b>${v}</b></div>`).join("");
+
+  document.getElementById("village").innerHTML = S.grid.map(c => {
+    const t = TYPES[c.type];
+    const oa = ombreAdjacent(c.letter);
+    return `<div class="vcard ${c.taken ? "taken" : ""}">
+      <div class="letter">${c.letter}</div>
+      <div class="icon">${t.icon}</div>
+      <select data-role="type" data-l="${c.letter}">
+        ${Object.entries(TYPES).map(([k, v]) => `<option value="${k}" ${c.type === k ? "selected" : ""}>${v.label}</option>`).join("")}
+      </select>
+      <input type="number" min="1" max="12" value="${c.cost}" data-role="cost" data-l="${c.letter}" />
+      <div class="adj">Ombre adj. : ${oa} ${oa > 0 ? `→ +${oa} pièce(s) si vous l'activez` : ""}</div>
+      ${c.taken ? '<div class="takenTag">Revendiquée</div>' : ""}
+    </div>`;
+  }).join("");
+
+  document.getElementById("espaces").innerHTML = SPACES.map(s => {
+    const o = S.ombreSpaces.filter(x => x === s.id).length;
+    const h = S.humanAdj[s.id] || 0;
+    return `<div class="esp">
+      <b>${s.id}</b> <span style="color:var(--dim)">${s.cards.join("–")}</span>
+      <span class="m">${"🌑".repeat(o)}${"🟡".repeat(h)}</span>
+      <span class="btns">
+        <button data-role="o+" data-id="${s.id}">🌑+1</button>
+        <button data-role="o-" data-id="${s.id}">🌑−1</button>
+        <button data-role="h+" data-id="${s.id}">🟡+1</button>
+        <button data-role="h-" data-id="${s.id}">🟡−1</button>
+      </span>
+    </div>`;
+  }).join("");
+
+  document.getElementById("rencontres").innerHTML = S.rencontres.map((r, i) => `
+    <div class="esp" style="display:inline-flex; gap:6px; align-items:center; margin:2px;">
+      <b>Rencontre ${i + 1}</b>
+      ${r.taken ? "<span style='color:var(--ombre)'>prise</span>"
+        : `<label class="fine">Quête Héroïque <input type="checkbox" data-role="quete" data-i="${i}" ${r.quete ? "checked" : ""} /></label>
+           <input type="number" data-role="qv" data-i="${i}" value="${r.qv}" min="0" max="20" style="width:52px;" title="Valeur 1re case" />
+           <button data-role="take" data-i="${i}">Prise</button>`}
+    </div>`).join("");
+
+  document.getElementById("ombre-pv").textContent = ombreTotal();
+  document.getElementById("ombre-compagnons").textContent = S.compagnons;
+  document.getElementById("ombre-contes").textContent = S.contes;
+  document.getElementById("log").innerHTML = S.log.map(l =>
+    `<div class="logline ${l.ombre ? "ombre" : ""}"><span class="tag">${l.tag}</span>${l.text}</div>`).join("");
+}
+function ombreTotal() {
+  const objets = parseInt((document.getElementById("objets-pv") || {}).value || "0", 10);
+  const quetes = parseInt((document.getElementById("quetes-pv") || {}).value || "0", 10);
+  return S.pv + S.compagnons * 5 + objets + quetes;
+}
+function addYou(n) {
+  const el = document.getElementById("you-pv");
+  const step = parseInt(document.getElementById("you-step").value || "0", 10) * n;
+  el.textContent = Math.max(0, parseInt(el.textContent, 10) + step);
+  checkVerdict();
+}
+function checkVerdict() {
+  if (!S || S.year < 5) return;
+  const v = document.getElementById("verdict");
+  const ombre = ombreTotal();
+  const you = parseInt(document.getElementById("you-pv").textContent, 10);
+  const ref = DECKS[S.diff].ref;
+  let msg;
+  if (you > ombre) msg = `🏆 Vous l'emportez ${you} à ${ombre} !`;
+  else if (ombre > you) msg = `🌑 L'Ombre l'emporte ${ombre} à ${you}.`;
+  else msg = "Égalité : victoire de l'Ombre (elle gagne toujours les départages).";
+  if (you - ombre > 10) msg += " → Montez d'un niveau la prochaine fois.";
+  else if (ombre - you > 10) msg += " → Descendez d'un niveau.";
+  msg += ` (Référence ${S.diff === "novice" ? 40 : S.diff === "adepte" ? 55 : 70} PV.)`;
+  v.textContent = msg;
+  v.style.color = you > ombre ? "var(--ok)" : "var(--danger)";
+}
+
+function wire() {
+  document.getElementById("diffs").innerHTML = Object.entries(DECKS).map(([k, d], i) => `
+    <label class="diff"><input type="radio" name="diff" value="${k}" ${i === 1 ? "checked" : ""} />
+      <b>${d.label}</b><small>Paquet : ${d.cards.length} cartes · Référence : ${d.ref} PV</small></label>`).join("");
+  document.getElementById("start").addEventListener("click", () => {
+    newGame(document.querySelector("input[name=diff]:checked").value);
+    document.getElementById("setup").classList.add("hidden");
+    document.getElementById("game").classList.remove("hidden");
+  });
+  document.getElementById("reset").addEventListener("click", () => {
+    document.getElementById("game").classList.add("hidden");
+    document.getElementById("setup").classList.remove("hidden");
+    S = null;
+  });
+  document.getElementById("draw-printemps").addEventListener("click", () => { S.season = "Printemps"; drawOmbre(); });
+  document.getElementById("draw-ete").addEventListener("click", () => { S.season = "Été"; drawOmbre(); });
+  document.getElementById("hiver").addEventListener("click", doHiver);
+  document.addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (!b || !S) return;
+    const role = b.dataset.role;
+    if (role === "take") { doExpedition("Vous marquez la Rencontre"); }
+    if (b.dataset.id && role) {
+      const id = parseInt(b.dataset.id, 10);
+      if (role === "o+" && S.reserve > 0 && !S.ombreSpaces.includes(id)) { S.ombreSpaces.push(id); S.reserve--; }
+      if (role === "o-") { const i = S.ombreSpaces.indexOf(id); if (i >= 0) { S.ombreSpaces.splice(i, 1); S.reserve++; } }
+      if (role === "h+") S.humanAdj[id] = (S.humanAdj[id] || 0) + 1;
+      if (role === "h-") S.humanAdj[id] = Math.max(0, (S.humanAdj[id] || 0) - 1);
+      render();
+    }
+  });
+  document.addEventListener("change", e => {
+    const el = e.target;
+    if (!S || !el.dataset.role) return;
+    if (el.dataset.role === "type") S.grid[CARDS.indexOf(el.dataset.l)].type = el.value;
+    if (el.dataset.role === "cost") S.grid[CARDS.indexOf(el.dataset.l)].cost = Math.max(1, parseInt(el.value || "3", 10));
+    if (el.dataset.role === "quete") S.rencontres[+el.dataset.i].quete = el.checked;
+    if (el.dataset.role === "qv") S.rencontres[+el.dataset.i].qv = Math.max(0, parseInt(el.value || "0", 10));
+    render();
+  });
+  ["objets-pv", "quetes-pv"].forEach(id => {
+    document.getElementById(id).addEventListener("input", () => { render(); checkVerdict(); });
+  });
+}
+if (typeof document !== "undefined") {
+  wire();
+}
+</script>
+</body>
+</html>
